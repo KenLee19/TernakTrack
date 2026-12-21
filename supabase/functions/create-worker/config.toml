@@ -1,0 +1,2 @@
+[functions.create-worker]
+verify_jwt = false
