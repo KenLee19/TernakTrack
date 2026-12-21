@@ -122,3 +122,12 @@ Tombol **Export Semua** tersedia di sidebar desktop dan header mobile. Satu kali
 - **Pekerja**: ringkasan dan rincian Rekap Pakan seluruh farm serta Riwayat Saya milik sendiri. Data keuangan, ayam, dan kandang tidak disertakan.
 
 Tanggal berlaku untuk data laporan, produksi, keuangan, pakan, dan riwayat. Data Ayam dan Kandang memakai kondisi terkini. Export mengambil seluruh data pada periode terpilih langsung dari Supabase, bukan hanya halaman tabel yang sedang tampil. Library `xlsx` (SheetJS) dimuat dinamis saat export dijalankan sehingga tidak memperbesar bundle awal aplikasi. Hak akses data tetap mengikuti RLS yang berlaku.
+
+## Deploy ke Cloudflare Pages
+
+1. Hubungkan repo GitHub ke project Cloudflare Pages.
+2. Atur **Build command** ke `npm run build` dan **Build output directory** ke `dist`.
+3. Variabel build Supabase sudah tersedia di file `.env.production` di root repo (`VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY`). Vite memuat file ini otomatis saat `npm run build`. Isinya adalah publishable/anon key yang memang bersifat publik di browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo.
+4. File `public/_redirects` berisi `/* /index.html 200` agar routing SPA React Router tetap berfungsi saat halaman di-refresh.
+5. Setelah push ke branch produksi, Cloudflare Pages otomatis melakukan build dan deploy ulang. Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
+
