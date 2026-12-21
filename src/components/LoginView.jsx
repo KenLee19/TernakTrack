@@ -194,7 +194,7 @@ export default function LoginView() {
           </div>
 
           {/* ── RIGHT PANEL — Visual ── */}
-          <div className="hidden md:block w-full md:w-[57%] relative rounded-[16px] overflow-hidden">
+          <div className="hidden md:block w-full md:w-[57%] relative rounded-r-[16px] overflow-hidden">
 
             {/* Background image */}
             <img
