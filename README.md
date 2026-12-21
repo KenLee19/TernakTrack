@@ -129,5 +129,6 @@ Tanggal berlaku untuk data laporan, produksi, keuangan, pakan, dan riwayat. Data
 2. Atur **Build command** ke `npm run build` dan biarkan **Deploy command** default `npx wrangler deploy`.
 3. Variabel build Supabase sudah tersedia di file `.env.production` di root repo (`VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY`). Vite memuat file ini otomatis saat `npm run build`. Isinya adalah publishable/anon key yang memang bersifat publik di browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo.
 4. File `wrangler.jsonc` mengatur static assets dari folder `dist` dengan `not_found_handling: "single-page-application"`, sehingga routing SPA React Router tetap berfungsi saat halaman di-refresh. Jangan memakai `_redirects` berisi `/* /index.html 200` karena ditolak Workers sebagai infinite loop.
-5. Setelah push ke branch produksi, Cloudflare Workers Builds otomatis melakukan build dan deploy ulang. Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
+5. Script `postinstall` di `package.json` menjalankan `npm run build` otomatis setelah dependency ter-install, sebagai jaminan folder `dist` sudah ada sebelum `npx wrangler deploy` dijalankan di Workers Builds.
+6. Setelah push ke branch produksi, Cloudflare Workers Builds otomatis melakukan build dan deploy ulang. Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
 
