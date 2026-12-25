@@ -21,7 +21,7 @@ export default function InputPage() {
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Input Harian Kandang</h1>
         <p className="text-sm text-slate-500">
-          Catat hasil panen telur, pakan keluar, dan kondisi populasi kandang.
+          Catat hasil panen telur Grade A/B/C, pakan keluar, dan kondisi populasi kandang.
         </p>
       </div>
 

@@ -8,6 +8,7 @@ import {
   getKandangCapacity
 } from "./ayam";
 import { todayIso } from "./format";
+import { computeFarmGradePrices, computeLogEggs } from "./eggs";
 import { buildExportFilename } from "./excel";
 
 const FETCH_PAGE_SIZE = 1000;
@@ -248,9 +249,13 @@ export function buildFeedRecapExport({ farm, from, to, filterKandang, kandangMap
 
 export function buildProductionExport({ farm, from, to, filterKandang, kandangMap, logs }) {
   const list = sortByDateDesc(logs, "log_date");
+  const farmPrices = computeFarmGradePrices(farm);
   let butir = 0;
+  let gradeA = 0;
+  let gradeB = 0;
+  let gradeC = 0;
+  let nilaiTelur = 0;
   let kg = 0;
-  let cracked = 0;
   let pakan = 0;
   let ops = 0;
   let mati = 0;
@@ -263,19 +268,22 @@ export function buildProductionExport({ farm, from, to, filterKandang, kandangMa
   const detail = list.map((log) => {
     const k = kandangMap?.[log.kandang_id];
     const pop = Number(k?.current_population || 0);
-    const good = Number(log.eggs_good_pcs || 0);
+    const egg = computeLogEggs(log, farmPrices);
+    const good = egg.goodPcs;
     const eggKg = Number(log.eggs_weight_kg || 0);
     const feedKg = Number(log.feed_used_kg || 0);
-    const crackedPcs = Number(log.eggs_cracked_pcs || 0);
     const mortality = Number(log.mortality_count || 0);
     const culled = Number(log.culled_count || 0);
     const extraCost = Number(log.extra_cost_rp || 0);
     const hdp = pop > 0 ? computeHdp(good, pop) : null;
     const fcr = eggKg > 0 ? computeFcr(feedKg, eggKg) : null;
 
-    butir += good;
+    butir += egg.totalPcs;
+    gradeA += egg.counts.A;
+    gradeB += egg.counts.B;
+    gradeC += egg.counts.C;
+    nilaiTelur += egg.totalValue;
     kg += eggKg;
-    cracked += crackedPcs;
     pakan += feedKg;
     ops += extraCost;
     mati += mortality;
@@ -292,9 +300,14 @@ export function buildProductionExport({ farm, from, to, filterKandang, kandangMa
     return [
       log.log_date,
       k?.name || "-",
-      good,
+      egg.counts.A,
+      egg.counts.B,
+      egg.counts.C,
       round(eggKg, 2),
-      crackedPcs,
+      Math.round(egg.prices.A),
+      Math.round(egg.prices.B),
+      Math.round(egg.prices.C),
+      Math.round(egg.totalValue),
       round(feedKg, 2),
       round(kgToSak(feedKg), 2),
       hdp === null ? "-" : round(hdp, 2),
@@ -330,8 +343,14 @@ export function buildProductionExport({ farm, from, to, filterKandang, kandangMa
           metrics: [
             ["Jumlah Laporan", list.length],
             ["Total Telur (kg)", round(kg, 2)],
-            ["Total Telur Bagus (butir)", butir],
-            ["Telur Retak (butir)", cracked],
+            ["Total Telur (butir)", butir],
+            ["Grade A (butir)", gradeA],
+            ["Grade B (butir)", gradeB],
+            ["Grade C (butir)", gradeC],
+            ["Harga Grade A (Rp/kg)", Math.round(farmPrices.A)],
+            ["Harga Grade B (Rp/kg)", Math.round(farmPrices.B)],
+            ["Harga Grade C (Rp/kg)", Math.round(farmPrices.C)],
+            ["Estimasi Nilai Telur (Rp)", Math.round(nilaiTelur)],
             ["Total Pakan (kg)", round(pakan, 2)],
             ["Total Pakan (sak)", round(kgToSak(pakan), 2)],
             ["Rata-rata HDP (%)", hdpCount > 0 ? round(hdpSum / hdpCount, 2) : 0],
@@ -346,14 +365,19 @@ export function buildProductionExport({ farm, from, to, filterKandang, kandangMa
       {
         name: "Rincian Produksi",
         autoFilter: true,
-        widths: [14, 26, 18, 16, 17, 14, 14, 11, 11, 12, 12, 16, 18, 32],
+        widths: [14, 26, 14, 14, 14, 16, 16, 16, 16, 18, 14, 14, 11, 11, 12, 12, 16, 18, 32],
         rows: [
           [
             "Tanggal",
             "Kandang",
-            "Telur Bagus (butir)",
+            "Grade A (butir)",
+            "Grade B (butir)",
+            "Grade C (butir)",
             "Berat Telur (kg)",
-            "Telur Retak (butir)",
+            "Harga A (Rp/kg)",
+            "Harga B (Rp/kg)",
+            "Harga C (Rp/kg)",
+            "Nilai Telur (Rp)",
             "Pakan (kg)",
             "Pakan (sak)",
             "HDP (%)",
@@ -469,9 +493,13 @@ export function buildMyLogsExport({
   logs
 }) {
   const list = sortByDateDesc(logs, "log_date");
+  const farmPrices = computeFarmGradePrices(farm);
   let butir = 0;
+  let gradeA = 0;
+  let gradeB = 0;
+  let gradeC = 0;
+  let nilaiTelur = 0;
   let kg = 0;
-  let cracked = 0;
   let pakan = 0;
   let mati = 0;
   let afkir = 0;
@@ -481,18 +509,21 @@ export function buildMyLogsExport({
   const detail = list.map((log) => {
     const k = kandangMap?.[log.kandang_id];
     const pop = Number(k?.current_population || 0);
-    const good = Number(log.eggs_good_pcs || 0);
+    const egg = computeLogEggs(log, farmPrices);
+    const good = egg.goodPcs;
     const eggKg = Number(log.eggs_weight_kg || 0);
     const feedKg = Number(log.feed_used_kg || 0);
-    const crackedPcs = Number(log.eggs_cracked_pcs || 0);
     const mortality = Number(log.mortality_count || 0);
     const culled = Number(log.culled_count || 0);
     const hdp = pop > 0 ? computeHdp(good, pop) : null;
     const fcr = eggKg > 0 ? computeFcr(feedKg, eggKg) : null;
 
-    butir += good;
+    butir += egg.totalPcs;
+    gradeA += egg.counts.A;
+    gradeB += egg.counts.B;
+    gradeC += egg.counts.C;
+    nilaiTelur += egg.totalValue;
     kg += eggKg;
-    cracked += crackedPcs;
     pakan += feedKg;
     mati += mortality;
     afkir += culled;
@@ -504,9 +535,11 @@ export function buildMyLogsExport({
     return [
       log.log_date,
       k?.name || "-",
-      good,
+      egg.counts.A,
+      egg.counts.B,
+      egg.counts.C,
       round(eggKg, 2),
-      crackedPcs,
+      Math.round(egg.totalValue),
       round(feedKg, 2),
       round(kgToSak(feedKg), 2),
       hdp === null ? "-" : round(hdp, 2),
@@ -542,8 +575,11 @@ export function buildMyLogsExport({
           metrics: [
             ["Jumlah Laporan", list.length],
             ["Total Telur (kg)", round(kg, 2)],
-            ["Total Telur Bagus (butir)", butir],
-            ["Telur Retak (butir)", cracked],
+            ["Total Telur (butir)", butir],
+            ["Grade A (butir)", gradeA],
+            ["Grade B (butir)", gradeB],
+            ["Grade C (butir)", gradeC],
+            ["Estimasi Nilai Telur (Rp)", Math.round(nilaiTelur)],
             ["Total Pakan (kg)", round(pakan, 2)],
             ["Total Pakan (sak)", round(kgToSak(pakan), 2)],
             ["Rata-rata HDP (%)", hdpCount > 0 ? round(hdpSum / hdpCount, 2) : 0],
@@ -556,14 +592,16 @@ export function buildMyLogsExport({
       {
         name: "Rincian Laporan",
         autoFilter: true,
-        widths: [14, 26, 18, 16, 17, 14, 14, 11, 11, 12, 12, 16, 32],
+        widths: [14, 26, 14, 14, 14, 16, 18, 14, 14, 11, 11, 12, 12, 16, 32],
         rows: [
           [
             "Tanggal",
             "Kandang",
-            "Telur Bagus (butir)",
+            "Grade A (butir)",
+            "Grade B (butir)",
+            "Grade C (butir)",
             "Berat Telur (kg)",
-            "Telur Retak (butir)",
+            "Nilai Telur (Rp)",
             "Pakan (kg)",
             "Pakan (sak)",
             "HDP (%)",

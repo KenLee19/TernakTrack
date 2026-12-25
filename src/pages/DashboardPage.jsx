@@ -3,7 +3,7 @@ import SuperAdminView from "../components/SuperAdminView";
 import { useFarmData } from "../context/FarmDataContext";
 
 export default function DashboardPage() {
-  const { farm, kandangs, logs, transactions } = useFarmData();
+  const { farm, kandangs, logs, transactions, showToast, refresh } = useFarmData();
 
   return (
     <SuperAdminView
@@ -11,6 +11,8 @@ export default function DashboardPage() {
       kandangs={kandangs}
       logs={logs}
       transactions={transactions}
+      showToast={showToast}
+      onFarmUpdated={refresh}
     />
   );
 }

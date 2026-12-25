@@ -1,9 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { Egg, HeartPulse, Loader2, Send, Wheat } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { todayIso } from "../lib/format";
+import { formatDate, formatRp, todayIso } from "../lib/format";
 import { KG_PER_SAK } from "../lib/feed";
 import { isPermissionError } from "../lib/errors";
+import {
+  EGG_GRADES,
+  computeEggValues,
+  computeFarmGradePrices,
+  getLogGradeCounts,
+  getLogGradePrices
+} from "../lib/eggs";
 
 export default function DailyLogForm({
   farm,
@@ -20,9 +27,15 @@ export default function DailyLogForm({
 
   const [logDate, setLogDate] = useState(initialLog?.log_date || todayIso());
   const [kandangId, setKandangId] = useState(initialLog?.kandang_id || kandangs[0]?.id || "");
-  const [eggsGoodPcs, setEggsGoodPcs] = useState(String(initialLog?.eggs_good_pcs ?? ""));
+  const [eggInput, setEggInput] = useState(() => {
+    const counts = initialLog ? getLogGradeCounts(initialLog) : { A: 0, B: 0, C: 0 };
+    return {
+      A: initialLog ? String(counts.A) : "",
+      B: initialLog ? String(counts.B) : "",
+      C: initialLog ? String(counts.C) : ""
+    };
+  });
   const [eggsWeightKg, setEggsWeightKg] = useState(String(initialLog?.eggs_weight_kg ?? ""));
-  const [eggsCrackedPcs, setEggsCrackedPcs] = useState(String(initialLog?.eggs_cracked_pcs ?? "0"));
   const [feedSak, setFeedSak] = useState(
     initialLog?.feed_used_kg != null
       ? (Number(initialLog.feed_used_kg) / KG_PER_SAK).toFixed(1)
@@ -40,16 +53,30 @@ export default function DailyLogForm({
     [kandangs, kandangId]
   );
 
+  const farmPrices = useMemo(() => computeFarmGradePrices(farm), [farm]);
+  const formPrices = useMemo(
+    () => (isEdit && initialLog ? getLogGradePrices(initialLog, farmPrices) : farmPrices),
+    [isEdit, initialLog, farmPrices]
+  );
+  const gradeCounts = useMemo(
+    () => ({
+      A: Number(eggInput.A) || 0,
+      B: Number(eggInput.B) || 0,
+      C: Number(eggInput.C) || 0
+    }),
+    [eggInput]
+  );
+  const eggValue = useMemo(() => computeEggValues(gradeCounts, formPrices), [gradeCounts, formPrices]);
+
   const preview = useMemo(() => {
     const pop = Number(activeKandang?.current_population || 0);
-    const butir = Number(eggsGoodPcs) || 0;
     const kg = Number(eggsWeightKg) || 0;
     const pakan = Number(feedUsedKg) || 0;
-    const hdp = pop > 0 ? (butir / pop) * 100 : 0;
+    const hdp = pop > 0 ? (eggValue.goodPcs / pop) * 100 : 0;
     const fcr = kg > 0 ? pakan / kg : 0;
     const biayaPakan = pakan * Number(farm.default_feed_price_per_kg || 8500);
     return { hdp, fcr, biayaPakan };
-  }, [activeKandang, eggsGoodPcs, eggsWeightKg, feedUsedKg, farm]);
+  }, [activeKandang, eggValue.goodPcs, eggsWeightKg, feedUsedKg, farm]);
 
   function handleSakChange(val) {
     setFeedSak(val);
@@ -68,9 +95,8 @@ export default function DailyLogForm({
   }
 
   function resetFields() {
-    setEggsGoodPcs("");
+    setEggInput({ A: "", B: "", C: "" });
     setEggsWeightKg("");
-    setEggsCrackedPcs("0");
     setFeedSak("");
     setFeedUsedKg("");
     setMortalityCount("0");
@@ -85,6 +111,10 @@ export default function DailyLogForm({
       showToast("Pilih kandang terlebih dahulu.", "error");
       return;
     }
+    if (eggValue.totalPcs <= 0) {
+      showToast("Isi minimal salah satu jumlah telur Grade A, B, atau C.", "error");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -92,9 +122,15 @@ export default function DailyLogForm({
         farm_id: farm.id,
         kandang_id: activeKandang.id,
         log_date: logDate,
-        eggs_good_pcs: Number(eggsGoodPcs) || 0,
+        eggs_grade_a_pcs: gradeCounts.A,
+        eggs_grade_b_pcs: gradeCounts.B,
+        eggs_grade_c_pcs: gradeCounts.C,
+        egg_price_grade_a_per_kg: formPrices.A,
+        egg_price_grade_b_per_kg: formPrices.B,
+        egg_price_grade_c_per_kg: formPrices.C,
+        eggs_good_pcs: gradeCounts.A + gradeCounts.B,
         eggs_weight_kg: Number(eggsWeightKg) || 0,
-        eggs_cracked_pcs: Number(eggsCrackedPcs) || 0,
+        eggs_cracked_pcs: gradeCounts.C,
         feed_used_kg: Number(feedUsedKg) || 0,
         mortality_count: Number(mortalityCount) || 0,
         culled_count: Number(culledCount) || 0,
@@ -159,24 +195,52 @@ export default function DailyLogForm({
       </div>
 
       <div className="bg-amber-50/60 rounded-xl p-4 border border-amber-100 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <Egg className="w-4 h-4 text-amber-700" />
-          <span>Hasil Panen Telur</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Telur Bagus (butir)</label>
-            <input
-              type="number"
-              min="0"
-              inputMode="numeric"
-              required
-              value={eggsGoodPcs}
-              onChange={(e) => setEggsGoodPcs(e.target.value)}
-              placeholder="2500"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
-            />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            <Egg className="w-4 h-4 text-amber-700" />
+            <span>Hasil Panen Telur</span>
           </div>
+          <div className="text-[11px] text-slate-500 text-left sm:text-right">
+            {isEdit ? (
+              <span>Harga mengikuti snapshot laporan ini.</span>
+            ) : (
+              <span>
+                Acuan {formPrices.source || "PIHPS Bank Indonesia"}
+                {formPrices.referenceDate ? ` • ${formatDate(formPrices.referenceDate)}` : ""}
+              </span>
+            )}
+            <div>16 butir = 1 kg; Grade C termasuk telur retak/afkir.</div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {EGG_GRADES.map((grade) => {
+            const detail = eggValue.detail[grade.key];
+            return (
+              <div key={grade.key}>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  {grade.label} (butir)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={eggInput[grade.key]}
+                  onChange={(e) =>
+                    setEggInput((prev) => ({ ...prev, [grade.key]: e.target.value }))
+                  }
+                  placeholder={grade.key === "A" ? "2500" : "0"}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {formatRp(eggValue.prices[grade.key])}/kg •{" "}
+                  {formatRp(detail.pricePerButir)}/butir
+                </p>
+                <p className="text-[11px] font-semibold text-amber-800">
+                  Nilai: {formatRp(detail.value)}
+                </p>
+              </div>
+            );
+          })}
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Berat Total (kg)</label>
             <input
@@ -190,18 +254,10 @@ export default function DailyLogForm({
               placeholder="156.5"
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Telur Retak (butir)</label>
-            <input
-              type="number"
-              min="0"
-              inputMode="numeric"
-              required
-              value={eggsCrackedPcs}
-              onChange={(e) => setEggsCrackedPcs(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
-            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Total butir: {eggValue.totalPcs.toLocaleString("id-ID")} •{" "}
+              {eggValue.totalKgEquivalent.toFixed(2)} kg ekuivalen
+            </p>
           </div>
         </div>
       </div>
@@ -323,6 +379,10 @@ export default function DailyLogForm({
               <span className="text-rose-300">
                 Rp{Math.round(preview.biayaPakan).toLocaleString("id-ID")}
               </span>
+            </span>
+            <span>
+              Estimasi Nilai Telur:{" "}
+              <span className="text-emerald-300">{formatRp(eggValue.totalValue)}</span>
             </span>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { Activity, Egg, Gauge, Pencil, Plus, RefreshCw, Trash2, Wheat, X } from 
 import { useFarmData } from "../context/FarmDataContext";
 import { buildDateRange, computeFcr, computeHdp } from "../lib/metrics";
 import { formatDate, formatRp, todayIso } from "../lib/format";
+import { computeFarmGradePrices, computeLogEggs } from "../lib/eggs";
 import { supabase } from "../lib/supabase";
 import Pagination from "../components/Pagination";
 import SummaryCard from "../components/SummaryCard";
@@ -46,10 +47,15 @@ export default function LogsPage() {
     setPage(1);
   }, [filterKandang, from, to]);
 
+  const eggPrices = useMemo(() => computeFarmGradePrices(farm), [farm]);
+
   const summary = useMemo(() => {
     let butir = 0;
+    let gradeA = 0;
+    let gradeB = 0;
+    let gradeC = 0;
+    let nilaiTelur = 0;
     let kg = 0;
-    let cracked = 0;
     let pakan = 0;
     let ops = 0;
     let mortalitas = 0;
@@ -59,16 +65,20 @@ export default function LogsPage() {
     let fcrCount = 0;
 
     filtered.forEach((l) => {
-      butir += Number(l.eggs_good_pcs || 0);
+      const egg = computeLogEggs(l, eggPrices);
+      butir += egg.totalPcs;
+      gradeA += egg.counts.A;
+      gradeB += egg.counts.B;
+      gradeC += egg.counts.C;
+      nilaiTelur += egg.totalValue;
       kg += Number(l.eggs_weight_kg || 0);
-      cracked += Number(l.eggs_cracked_pcs || 0);
       pakan += Number(l.feed_used_kg || 0);
       ops += Number(l.extra_cost_rp || 0);
       mortalitas += Number(l.mortality_count || 0) + Number(l.culled_count || 0);
 
       const pop = Number(kandangMap[l.kandang_id]?.current_population || 0);
       if (pop > 0) {
-        hdpSum += computeHdp(l.eggs_good_pcs, pop);
+        hdpSum += computeHdp(egg.goodPcs, pop);
         hdpCount += 1;
       }
       if (Number(l.eggs_weight_kg || 0) > 0) {
@@ -79,15 +89,18 @@ export default function LogsPage() {
 
     return {
       butir,
+      gradeA,
+      gradeB,
+      gradeC,
+      nilaiTelur,
       kg,
-      cracked,
       pakan,
       ops,
       mortalitas,
       avgHdp: hdpCount > 0 ? hdpSum / hdpCount : 0,
       avgFcr: fcrCount > 0 ? fcrSum / fcrCount : 0
     };
-  }, [filtered, kandangMap]);
+  }, [filtered, kandangMap, eggPrices]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -155,7 +168,7 @@ export default function LogsPage() {
         <SummaryCard
           label="Total Telur"
           value={`${summary.kg.toFixed(1)} kg`}
-          sub={`${summary.butir.toLocaleString("id-ID")} butir • ${summary.cracked.toLocaleString("id-ID")} retak`}
+          sub={`A ${summary.gradeA.toLocaleString("id-ID")} • B ${summary.gradeB.toLocaleString("id-ID")} • C ${summary.gradeC.toLocaleString("id-ID")}`}
           icon={Egg}
           tone="amber"
         />
@@ -236,19 +249,22 @@ export default function LogsPage() {
           <h2 className="text-base font-bold text-slate-900">Riwayat Laporan Harian</h2>
           <p className="text-xs text-slate-500">
             {filtered.length} laporan • {summary.mortalitas.toLocaleString("id-ID")} ekor mati/afkir
-            • Biaya ops {formatRp(summary.ops)}
+            • Estimasi nilai telur {formatRp(summary.nilaiTelur)} • Biaya ops{" "}
+            {formatRp(summary.ops)} • Grade C termasuk telur retak/afkir
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1020px] text-left border-collapse">
+          <table className="w-full min-w-[1380px] text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
                 <th className="py-3 px-4">Tanggal</th>
                 <th className="py-3 px-4">Kandang</th>
-                <th className="py-3 px-4 text-right">Telur</th>
+                <th className="py-3 px-4 text-right">Grade A</th>
+                <th className="py-3 px-4 text-right">Grade B</th>
+                <th className="py-3 px-4 text-right">Grade C</th>
                 <th className="py-3 px-4 text-right">Berat</th>
-                <th className="py-3 px-4 text-right">Retak</th>
+                <th className="py-3 px-4 text-right">Nilai Telur</th>
                 <th className="py-3 px-4 text-right">Pakan</th>
                 <th className="py-3 px-4 text-center">HDP</th>
                 <th className="py-3 px-4 text-center">FCR</th>
@@ -261,7 +277,7 @@ export default function LogsPage() {
             <tbody className="divide-y divide-slate-100 text-sm">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="py-12 px-4 text-center text-sm text-slate-500">
+                  <td colSpan={14} className="py-12 px-4 text-center text-sm text-slate-500">
                     Tidak ada laporan pada rentang tanggal ini.
                   </td>
                 </tr>
@@ -270,7 +286,8 @@ export default function LogsPage() {
                   const k = kandangMap[l.kandang_id];
                   const pop = Number(k?.current_population || 0);
                   const eggKg = Number(l.eggs_weight_kg || 0);
-                  const hdp = pop > 0 ? computeHdp(l.eggs_good_pcs, pop) : null;
+                  const egg = computeLogEggs(l, eggPrices);
+                  const hdp = pop > 0 ? computeHdp(egg.goodPcs, pop) : null;
                   const fcr = eggKg > 0 ? computeFcr(l.feed_used_kg, eggKg) : null;
                   const mortality =
                     Number(l.mortality_count || 0) + Number(l.culled_count || 0);
@@ -284,13 +301,22 @@ export default function LogsPage() {
                         {k?.name || "-"}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-slate-700">
-                        {Number(l.eggs_good_pcs || 0).toLocaleString("id-ID")} btr
+                        {egg.counts.A.toLocaleString("id-ID")}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-slate-700">
+                        {egg.counts.B.toLocaleString("id-ID")}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-slate-700">
+                        {egg.counts.C.toLocaleString("id-ID")}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-slate-700">
                         {eggKg.toFixed(1)} kg
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-slate-500">
-                        {Number(l.eggs_cracked_pcs || 0).toLocaleString("id-ID")}
+                      <td
+                        className="py-3 px-4 text-right tabular-nums text-slate-700 whitespace-nowrap"
+                        title={`Harga/kg — A: ${formatRp(egg.prices.A)}, B: ${formatRp(egg.prices.B)}, C: ${formatRp(egg.prices.C)}`}
+                      >
+                        {formatRp(egg.totalValue)}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-slate-700">
                         {Number(l.feed_used_kg || 0).toFixed(1)} kg

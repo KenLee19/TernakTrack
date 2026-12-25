@@ -1,4 +1,17 @@
 import { formatDayMonth, shiftIsoDate, todayIso } from "./format";
+import { computeLogEggs, resolveGradePrices } from "./eggs";
+
+function resolveDashboardPrices(eggPrices, eggPrice) {
+  if (eggPrices) return resolveGradePrices(eggPrices);
+  if (eggPrice) {
+    const price = Number(eggPrice) || 0;
+    return resolveGradePrices(
+      { A: price, B: price * 0.95, C: price * 0.85 },
+      {}
+    );
+  }
+  return resolveGradePrices({});
+}
 
 export function computeHdp(goodPcs, population) {
   const pop = Number(population) || 0;
@@ -21,8 +34,9 @@ export function buildDateRange(days) {
   return dates;
 }
 
-export function computeDashboard({ logs, transactions, kandangs, filterKandang, filterDays, feedPrice, eggPrice }) {
+export function computeDashboard({ logs, transactions, kandangs, filterKandang, filterDays, feedPrice, eggPrices, eggPrice }) {
   const targetDates = buildDateRange(filterDays);
+  const prices = resolveDashboardPrices(eggPrices, eggPrice);
 
   const filteredLogs = logs.filter(
     (l) => targetDates.includes(l.log_date) && (filterKandang === "ALL" || l.kandang_id === filterKandang)
@@ -42,10 +56,29 @@ export function computeDashboard({ logs, transactions, kandangs, filterKandang, 
       : targetDates[targetDates.length - 1];
   const latestLogs = filteredLogs.filter((l) => l.log_date === latestDate);
   const latestKg = latestLogs.reduce((a, l) => a + Number(l.eggs_weight_kg || 0), 0);
-  const latestButir = latestLogs.reduce((a, l) => a + Number(l.eggs_good_pcs || 0), 0);
-  const latestHdp = computeHdp(latestButir, totalPop);
+  const latestEgg = latestLogs.reduce(
+    (acc, l) => {
+      const egg = computeLogEggs(l, prices);
+      acc.totalPcs += egg.totalPcs;
+      acc.goodPcs += egg.goodPcs;
+      acc.totalValue += egg.totalValue;
+      acc.A += egg.counts.A;
+      acc.B += egg.counts.B;
+      acc.C += egg.counts.C;
+      return acc;
+    },
+    { totalPcs: 0, goodPcs: 0, totalValue: 0, A: 0, B: 0, C: 0 }
+  );
+  const latestButir = latestEgg.totalPcs;
+  const latestGoodButir = latestEgg.goodPcs;
+  const latestHdp = computeHdp(latestGoodButir, totalPop);
+  const latestGradeTotals = { A: latestEgg.A, B: latestEgg.B, C: latestEgg.C };
 
   const periodTelurKg = filteredLogs.reduce((a, l) => a + Number(l.eggs_weight_kg || 0), 0);
+  const periodEggValue = filteredLogs.reduce(
+    (a, l) => a + computeLogEggs(l, prices).totalValue,
+    0
+  );
   const periodPakanKg = filteredLogs.reduce((a, l) => a + Number(l.feed_used_kg || 0), 0);
   const periodBiayaLain = filteredLogs.reduce((a, l) => a + Number(l.extra_cost_rp || 0), 0);
   const periodMortalitas = filteredLogs.reduce(
@@ -56,7 +89,7 @@ export function computeDashboard({ logs, transactions, kandangs, filterKandang, 
   const trxIn = filteredTrx.filter((t) => t.type === "PEMASUKAN").reduce((a, t) => a + Number(t.amount_rp || 0), 0);
   const trxOut = filteredTrx.filter((t) => t.type === "PENGELUARAN").reduce((a, t) => a + Number(t.amount_rp || 0), 0);
 
-  const estPendapatan = trxIn > 0 ? trxIn : periodTelurKg * eggPrice;
+  const estPendapatan = trxIn > 0 ? trxIn : periodEggValue;
   const totalPengeluaran = periodPakanKg * feedPrice + periodBiayaLain + trxOut;
   const margin = estPendapatan - totalPengeluaran;
   const avgFcr = computeFcr(periodPakanKg, periodTelurKg);
@@ -70,7 +103,8 @@ export function computeDashboard({ logs, transactions, kandangs, filterKandang, 
       .slice(-1)[0];
 
     if (kLast && k.current_population > 0) {
-      const hdp = computeHdp(kLast.eggs_good_pcs, k.current_population);
+      const lastEgg = computeLogEggs(kLast, prices);
+      const hdp = computeHdp(lastEgg.goodPcs, k.current_population);
       const fcr = computeFcr(kLast.feed_used_kg, kLast.eggs_weight_kg);
       if (hdp < 76) alerts.push(`${k.name}: HDP turun ke ${hdp.toFixed(1)}% (target minimal 76%).`);
       if (fcr > 2.35) alerts.push(`${k.name}: FCR naik ke ${fcr.toFixed(2)}. Cek potensi pakan boros.`);
@@ -89,22 +123,28 @@ export function computeDashboard({ logs, transactions, kandangs, filterKandang, 
     kpis: {
       latestKg,
       latestButir,
+      latestGoodButir,
+      latestGradeTotals,
+      latestValue: latestEgg.totalValue,
       latestHdp,
       avgFcr,
       periodPakanKg,
+      periodEggValue,
       estPendapatan,
       totalPengeluaran,
       margin,
       hpp,
       totalPop,
-      periodMortalitas
+      periodMortalitas,
+      eggPrices: prices
     }
   };
 }
 
-export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, population, eggPrice, feedPrice }) {
+export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, population, eggPrices, eggPrice, feedPrice }) {
   const labels = targetDates.map(formatDayMonth);
   const popRef = population || 1;
+  const prices = resolveDashboardPrices(eggPrices, eggPrice);
   const prodKg = [];
   const hdpArr = [];
   const pendArr = [];
@@ -114,7 +154,15 @@ export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, popul
     const dLogs = filteredLogs.filter((l) => l.log_date === tgl);
     const dTrx = filteredTrx.filter((t) => t.trx_date === tgl);
     const kg = dLogs.reduce((a, b) => a + Number(b.eggs_weight_kg || 0), 0);
-    const butir = dLogs.reduce((a, b) => a + Number(b.eggs_good_pcs || 0), 0);
+    const eggDay = dLogs.reduce(
+      (acc, log) => {
+        const egg = computeLogEggs(log, prices);
+        acc.goodPcs += egg.goodPcs;
+        acc.value += egg.totalValue;
+        return acc;
+      },
+      { goodPcs: 0, value: 0 }
+    );
     const pakan = dLogs.reduce((a, b) => a + Number(b.feed_used_kg || 0), 0);
     const biaya = dLogs.reduce((a, b) => a + Number(b.extra_cost_rp || 0), 0);
 
@@ -122,8 +170,8 @@ export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, popul
     const tOut = dTrx.filter((t) => t.type === "PENGELUARAN").reduce((a, t) => a + Number(t.amount_rp || 0), 0);
 
     prodKg.push(Number(kg.toFixed(1)));
-    hdpArr.push(Number(computeHdp(butir, popRef).toFixed(1)));
-    pendArr.push(tIn > 0 ? tIn : Math.round(kg * eggPrice));
+    hdpArr.push(Number(computeHdp(eggDay.goodPcs, popRef).toFixed(1)));
+    pendArr.push(tIn > 0 ? tIn : eggDay.value);
     pengArr.push(Math.round(pakan * feedPrice + biaya + tOut));
   });
 

@@ -1,13 +1,16 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { Egg, Wheat, Wallet, Calculator, AlertTriangle, Warehouse } from "lucide-react";
+import { Egg, Wheat, Wallet, Calculator, AlertTriangle, Warehouse, Settings2 } from "lucide-react";
 import Chart from "chart.js/auto";
 import { formatRp, formatShortRp } from "../lib/format";
 import { computeDashboard, buildChartSeries } from "../lib/metrics";
+import { computeFarmGradePrices } from "../lib/eggs";
+import EggPriceSettingsModal from "./EggPriceSettingsModal";
 
-export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
+export default function SuperAdminView({ farm, kandangs, logs, transactions, showToast, onFarmUpdated }) {
   const [filterKandang, setFilterKandang] = useState("ALL");
   const [filterDays, setFilterDays] = useState(7);
+  const [showPriceModal, setShowPriceModal] = useState(false);
 
   const prodCanvasRef = useRef(null);
   const keuCanvasRef = useRef(null);
@@ -15,7 +18,7 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
   const keuChartRef = useRef(null);
 
   const feedPrice = Number(farm.default_feed_price_per_kg || 8500);
-  const eggPrice = Number(farm.default_egg_price_per_kg || 27500);
+  const eggPrices = useMemo(() => computeFarmGradePrices(farm), [farm]);
 
   const { targetDates, filteredLogs, filteredTrx, kpis, alerts } = useMemo(
     () =>
@@ -26,9 +29,9 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
         filterKandang,
         filterDays,
         feedPrice,
-        eggPrice
+        eggPrices
       }),
-    [logs, transactions, kandangs, filterKandang, filterDays, feedPrice, eggPrice]
+    [logs, transactions, kandangs, filterKandang, filterDays, feedPrice, eggPrices]
   );
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
       filteredLogs,
       filteredTrx,
       population: popRef,
-      eggPrice,
+      eggPrices,
       feedPrice
     });
 
@@ -147,7 +150,7 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
       if (prodChartRef.current) prodChartRef.current.destroy();
       if (keuChartRef.current) keuChartRef.current.destroy();
     };
-  }, [targetDates, filteredLogs, filteredTrx, kandangs, filterKandang, eggPrice, feedPrice]);
+  }, [targetDates, filteredLogs, filteredTrx, kandangs, filterKandang, eggPrices, feedPrice]);
 
   return (
     <div className="space-y-6">
@@ -169,6 +172,14 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
             <option value={14}>14 Hari Terakhir</option>
             <option value={30}>30 Hari Terakhir</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setShowPriceModal(true)}
+            className="inline-flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold px-3.5 py-2 rounded-lg transition"
+          >
+            <Settings2 className="w-4 h-4" />
+            <span>Harga Telur</span>
+          </button>
           <Link
             to="/kandang"
             className="inline-flex items-center gap-1.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition"
@@ -202,8 +213,14 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
             <span className="text-2xl font-bold text-slate-900">{kpis.latestKg.toFixed(1)} kg</span>
             <span className="text-xs text-slate-500">({kpis.latestButir.toLocaleString("id-ID")} btr)</span>
           </div>
-          <div className="mt-2 text-xs">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700">HDP {kpis.latestHdp.toFixed(1)}%</span>
+            <span className="text-slate-500">
+              A {kpis.latestGradeTotals.A.toLocaleString("id-ID")} • B {kpis.latestGradeTotals.B.toLocaleString("id-ID")} • C {kpis.latestGradeTotals.C.toLocaleString("id-ID")}
+            </span>
+          </div>
+          <div className="mt-1.5 text-[11px] text-slate-500">
+            Harga: A {formatRp(kpis.eggPrices.A)} • B {formatRp(kpis.eggPrices.B)} • C {formatRp(kpis.eggPrices.C)}/kg
           </div>
         </div>
 
@@ -299,6 +316,16 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions }) {
           </table>
         </div>
       </div>
+
+      {showPriceModal && (
+        <EggPriceSettingsModal
+          open={showPriceModal}
+          onClose={() => setShowPriceModal(false)}
+          farm={farm}
+          onSaved={onFarmUpdated}
+          showToast={showToast}
+        />
+      )}
     </div>
   );
 }

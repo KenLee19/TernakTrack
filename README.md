@@ -33,12 +33,22 @@ Aplikasi ini belum punya halaman daftar (signup). Akun dibuat manual lewat dashb
    v_email text := 'ganti-dengan-email-anda@example.com';
    ```
 5. Jalankan script. Script akan:
-   - memakai farm pertama, atau membuat farm baru beserta harga default,
+   - memakai farm pertama, atau membuat farm baru beserta harga default (dan harga acuan telur PIHPS bila migrasi 0007 sudah dijalankan),
    - mendaftarkan user sebagai `super_admin` di tabel `farm_members`,
    - menambahkan kandang contoh `"Kandang A"` jika farm belum punya kandang (plus 1000 ayam contoh bila migrasi 0002 sudah dijalankan).
 6. Login kembali di aplikasi dengan email dan password tersebut.
 
 Jika login gagal dengan pesan **Invalid login credentials**, berarti user belum ada di Supabase Auth atau password salah. Jika muncul layar **Akun Belum Terhubung ke Farm**, berarti langkah `seed.sql` belum dijalankan.
+
+## Grade Telur & Harga PIHPS (Migrasi 0007)
+
+Input telur memakai **Grade A, B, dan C dalam butir**; `Berat Total (kg)` tetap diisi untuk perhitungan FCR. Grade C mencakup telur retak/afkir dan tidak dihitung sebagai telur bagus pada HDP. Harga memakai konversi **16 butir = 1 kg**.
+
+1. Pastikan migrasi `0004_worker_rls.sql` sudah dijalankan (RPC harga memakai helper role farm), lalu jalankan `supabase/migrations/0007_egg_grades.sql` di **SQL Editor** (aman dijalankan ulang). Migrasi menambah kolom harga acuan dan persentase grade di `farms`, kolom grade serta snapshot harga di `daily_logs`, mengisi data laporan lama (Grade A = telur bagus lama, Grade C = telur retak lama), dan membuat RPC `tt_update_farm_egg_pricing` khusus Super Admin.
+2. Deploy Edge Function `sync-egg-price` dengan isi `supabase/functions/sync-egg-price/index.ts` melalui **Dashboard > Edge Functions > sync-egg-price** (tempel lalu Deploy), atau jalankan `supabase functions deploy sync-egg-price` jika memakai Supabase CLI. Fungsi memakai secret `SUPABASE_SERVICE_ROLE_KEY` yang sudah ada.
+3. Di **Dashboard Super Admin**, klik tombol **Harga Telur**. Tekan **Ambil Harga Resmi (PIHPS)** untuk mengambil harga `Telur Ayam Ras` pasar tradisional tingkat konsumen dari PIHPS Bank Indonesia, atau isi harga manual jika endpoint resmi sedang tidak dapat diakses.
+4. Harga Grade A adalah harga acuan PIHPS; Grade B dan Grade C dihitung otomatis dari persentase (default **95%** dan **85%**) dan dapat diubah Super Admin. Setiap laporan menyimpan snapshot harga saat dibuat sehingga nilai historis tidak berubah ketika harga acuan diperbarui.
+5. Harga dan nilai telur per grade tampil di form input, riwayat produksi, riwayat pekerja, dashboard, serta export Excel. Jika endpoint PIHPS gagal diakses, modal menampilkan pesan kesalahan dan pengguna tetap dapat menyimpan harga secara manual.
 
 ## Menjalankan Migrasi Modul Ayam (0002)
 

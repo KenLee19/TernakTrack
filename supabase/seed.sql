@@ -7,6 +7,9 @@
 -- 2. Isi email + password, centang "Auto Confirm User"
 -- 3. Ganti v_email di bawah dengan email tersebut
 -- 4. Jalankan script ini
+--
+-- Catatan: bila migrasi 0007_egg_grades.sql sudah dijalankan, farm baru
+-- langsung memakai pengaturan harga acuan PIHPS.
 -- ============================================================
 
 do $$
@@ -35,9 +38,39 @@ begin
   limit 1;
 
   if v_farm_id is null then
-    insert into public.farms (name, default_feed_price_per_kg, default_egg_price_per_kg)
-    values (v_farm_name, 8500, 27500)
-    returning id into v_farm_id;
+    if exists (
+      select 1
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'farms'
+        and column_name = 'egg_price_reference_per_kg'
+    ) then
+      insert into public.farms (
+        name,
+        default_feed_price_per_kg,
+        default_egg_price_per_kg,
+        egg_price_reference_per_kg,
+        egg_price_reference_date,
+        egg_price_source,
+        egg_grade_b_percent,
+        egg_grade_c_percent
+      )
+      values (
+        v_farm_name,
+        8500,
+        29550,
+        29550,
+        date '2026-12-25',
+        'PIHPS Bank Indonesia',
+        95,
+        85
+      )
+      returning id into v_farm_id;
+    else
+      insert into public.farms (name, default_feed_price_per_kg, default_egg_price_per_kg)
+      values (v_farm_name, 8500, 27500)
+      returning id into v_farm_id;
+    end if;
 
     raise notice 'Farm baru dibuat: % (%)', v_farm_name, v_farm_id;
   else
