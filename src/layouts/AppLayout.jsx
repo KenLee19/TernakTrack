@@ -21,6 +21,7 @@ import {
 import { useFarmData } from "../context/FarmDataContext";
 import { exportAllWorkbook } from "../lib/exportAll";
 import ExportAllModal from "../components/ExportAllModal";
+import BrandMark from "../components/BrandMark";
 
 function ChickenIcon({ className }) {
   return (
@@ -184,8 +185,12 @@ export default function AppLayout() {
         className={`hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col bg-primary-600 transition-[width] duration-200 ease-out motion-reduce:transition-none ${sidebarCollapsed ? "w-20" : "w-64"}`}
       >
         <div className={`flex items-center border-b border-primary-500 shrink-0 ${sidebarCollapsed ? "justify-center px-2 py-4" : "gap-3 px-4 py-4"}`}>
-          <div className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
-            <Egg className="w-5 h-5" />
+          <div
+            className="w-10 h-10 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0"
+            aria-label={sidebarCollapsed ? "TernakTrack" : undefined}
+            title={sidebarCollapsed ? "TernakTrack" : undefined}
+          >
+            <BrandMark className="w-8 h-8" />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
@@ -268,8 +273,8 @@ export default function AppLayout() {
             {/* Header drawer */}
             <div className="flex items-center justify-between px-4 py-4 border-b border-primary-500 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
-                  <Egg className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
+                  <BrandMark className="w-7 h-7" />
                 </div>
                 <div>
                   <div className="font-extrabold text-white text-base leading-tight">TernakTrack</div>
@@ -346,7 +351,7 @@ export default function AppLayout() {
                 </button>
               )}
               <div className="w-8 h-8 rounded-lg bg-primary-600 text-white flex items-center justify-center shrink-0">
-                <Egg className="w-4 h-4" />
+                <BrandMark className="w-7 h-7" />
               </div>
               <div className="min-w-0">
                 <span className="font-bold text-slate-900 text-base">TernakTrack</span>
