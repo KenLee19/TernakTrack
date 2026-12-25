@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Lock, Mail, Loader2, Eye, EyeOff } from "lucide-react";
-import { supabase } from "../lib/supabase";
-import BrandMark from "./BrandMark";
+import { supabase } from "../../lib/api/supabase";
+import BrandMark from "../brand/BrandMark";
 
 export default function LoginView() {
   const [email, setEmail] = useState("");

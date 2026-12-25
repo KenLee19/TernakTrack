@@ -1,11 +1,11 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { isSupabaseConfigured } from "./lib/supabase";
+import { isSupabaseConfigured } from "./lib/api/supabase";
 import { FarmDataProvider, useFarmData } from "./context/FarmDataContext";
-import { RequireAuth, RequireRole, homePathForRole } from "./components/ProtectedRoute";
+import { RequireAuth, RequireRole, homePathForRole } from "./components/auth/ProtectedRoute";
 import AppLayout from "./layouts/AppLayout";
-import LoginView from "./components/LoginView";
+import LoginView from "./components/auth/LoginView";
 import DashboardPage from "./pages/DashboardPage";
 import InputPage from "./pages/InputPage";
 import LogsPage from "./pages/LogsPage";

@@ -2,9 +2,9 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Egg, Wheat, Wallet, Calculator, AlertTriangle, Warehouse, Settings2 } from "lucide-react";
 import Chart from "chart.js/auto";
-import { formatRp, formatShortRp, formatDate } from "../lib/format";
-import { computeDashboard, buildChartSeries } from "../lib/metrics";
-import { computeFarmGradePrices } from "../lib/eggs";
+import { formatRp, formatShortRp, formatDate } from "../../lib/utils/format";
+import { computeDashboard, buildChartSeries } from "../../lib/domain/metrics";
+import { computeFarmGradePrices } from "../../lib/domain/eggs";
 import EggPriceSettingsModal from "./EggPriceSettingsModal";
 
 export default function SuperAdminView({ farm, kandangs, logs, transactions, showToast, onFarmUpdated }) {

@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRightLeft, CircleSlash, Loader2, Trash2, X } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../../lib/api/supabase";
 import {
   AYAM_STATUS_KEYS,
   AYAM_STATUS_META,
   ayamErrorMessage,
   getKandangCapacity
-} from "../lib/ayam";
-import { todayIso } from "../lib/format";
+} from "../../lib/domain/ayam";
+import { todayIso } from "../../lib/utils/format";
 
 const MAX_REDUCE = 1000;
 const CHUNK_SIZE = 100;

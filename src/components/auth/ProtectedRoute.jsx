@@ -1,7 +1,7 @@
 import React from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2, LogOut } from "lucide-react";
-import { useFarmData } from "../context/FarmDataContext";
+import { useFarmData } from "../../context/FarmDataContext";
 
 export function homePathForRole(role) {
   return role === "super_admin" ? "/dashboard" : "/input";

@@ -1,4 +1,4 @@
-import { formatDayMonth, shiftIsoDate, todayIso } from "./format";
+import { formatDayMonth, shiftIsoDate, todayIso } from "../utils/format";
 import { computeLogEggs, resolveGradePrices } from "./eggs";
 
 function resolveDashboardPrices(eggPrices, eggPrice) {

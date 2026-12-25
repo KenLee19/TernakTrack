@@ -2,6 +2,34 @@
 
 Aplikasi monitoring farm ayam petelur dengan pemisahan tampilan **Super Admin** dan **Pekerja** yang langsung terhubung ke database Supabase Anda.
 
+## Struktur Folder
+
+```text
+.
+├── docs/                       # Dokumentasi produk (PRD)
+├── public/                     # Favicon dan aset statis
+├── src/
+│   ├── components/
+│   │   ├── auth/               # Login dan route guard
+│   │   ├── brand/              # Maskot/brand mark
+│   │   ├── dashboard/          # Dashboard dan pengaturan harga telur
+│   │   ├── forms/              # Form input data
+│   │   ├── modals/             # Dialog dan modal
+│   │   └── ui/                 # Komponen UI bersama
+│   ├── context/                # State global farm
+│   ├── layouts/                # Layout aplikasi
+│   ├── lib/
+│   │   ├── api/                # Integrasi Supabase
+│   │   ├── domain/             # Logika domain (ayam, telur, pakan, metrik)
+│   │   ├── export/             # Export Excel
+│   │   └── utils/              # Format dan error helper
+│   └── pages/                  # Halaman aplikasi
+├── supabase/                   # Migrasi, seed, dan Edge Functions
+└── ...
+```
+
+Dokumen kebutuhan produk tersedia di `docs/PRD-MVP1.md`.
+
 ## Cara Menjalankan di VS Code
 
 1. Ekstrak file zip ini lalu buka foldernya di **VS Code**.

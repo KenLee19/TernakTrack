@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Activity, Egg, Gauge, Pencil, Plus, RefreshCw, Trash2, Wheat, X } from "lucide-react";
 import { useFarmData } from "../context/FarmDataContext";
-import { buildDateRange, computeFcr, computeHdp } from "../lib/metrics";
-import { formatDate, formatRp, todayIso } from "../lib/format";
-import { computeFarmGradePrices, computeLogEggs } from "../lib/eggs";
-import { supabase } from "../lib/supabase";
-import Pagination from "../components/Pagination";
-import SummaryCard from "../components/SummaryCard";
-import DailyLogForm from "../components/DailyLogForm";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { buildDateRange, computeFcr, computeHdp } from "../lib/domain/metrics";
+import { formatDate, formatRp, todayIso } from "../lib/utils/format";
+import { computeFarmGradePrices, computeLogEggs } from "../lib/domain/eggs";
+import { supabase } from "../lib/api/supabase";
+import Pagination from "../components/ui/Pagination";
+import SummaryCard from "../components/ui/SummaryCard";
+import DailyLogForm from "../components/forms/DailyLogForm";
+import ConfirmDialog from "../components/modals/ConfirmDialog";
 
 const PAGE_SIZE = 10;
 

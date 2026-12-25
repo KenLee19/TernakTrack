@@ -1,6 +1,6 @@
 import React from "react";
 import { useFarmData } from "../context/FarmDataContext";
-import DailyLogForm from "../components/DailyLogForm";
+import DailyLogForm from "../components/forms/DailyLogForm";
 
 export default function InputPage() {
   const { farm, kandangs, session, refresh, showToast } = useFarmData();

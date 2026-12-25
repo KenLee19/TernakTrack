@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState
 } from "react";
-import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { supabase, isSupabaseConfigured } from "../lib/api/supabase";
 
 const FarmDataContext = createContext(null);
 

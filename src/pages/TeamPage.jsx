@@ -15,9 +15,9 @@ import {
   X
 } from "lucide-react";
 import { useFarmData } from "../context/FarmDataContext";
-import { supabase } from "../lib/supabase";
-import SummaryCard from "../components/SummaryCard";
-import ConfirmDialog from "../components/ConfirmDialog";
+import { supabase } from "../lib/api/supabase";
+import SummaryCard from "../components/ui/SummaryCard";
+import ConfirmDialog from "../components/modals/ConfirmDialog";
 
 const ROLE_LABEL = {
   super_admin: "Super Admin",

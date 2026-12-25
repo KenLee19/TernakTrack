@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Egg, Loader2, RefreshCw, Save, X } from "lucide-react";
-import { supabase } from "../lib/supabase";
-import { formatDate, formatRp, todayIso } from "../lib/format";
-import { BUTIR_PER_KG, computeFarmGradePrices } from "../lib/eggs";
+import { supabase } from "../../lib/api/supabase";
+import { formatDate, formatRp, todayIso } from "../../lib/utils/format";
+import { BUTIR_PER_KG, computeFarmGradePrices } from "../../lib/domain/eggs";
 
 export default function EggPriceSettingsModal({ open, onClose, farm, onSaved, showToast }) {
   const [referencePrice, setReferencePrice] = useState("");

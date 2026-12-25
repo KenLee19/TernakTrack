@@ -33,19 +33,19 @@ function ChickenIcon({ className }) {
   );
 }
 import { useFarmData } from "../context/FarmDataContext";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../lib/api/supabase";
 import {
   AYAM_STATUS_KEYS,
   AYAM_STATUS_META,
   ayamErrorMessage,
   formatAgeWeeks,
   getKandangCapacity
-} from "../lib/ayam";
-import { formatDate, todayIso } from "../lib/format";
-import SummaryCard from "../components/SummaryCard";
-import Pagination from "../components/Pagination";
-import ConfirmDialog from "../components/ConfirmDialog";
-import AyamForm from "../components/AyamForm";
+} from "../lib/domain/ayam";
+import { formatDate, todayIso } from "../lib/utils/format";
+import SummaryCard from "../components/ui/SummaryCard";
+import Pagination from "../components/ui/Pagination";
+import ConfirmDialog from "../components/modals/ConfirmDialog";
+import AyamForm from "../components/forms/AyamForm";
 
 const PAGE_SIZE = 25;
 const EMPTY_SUMMARY = { aktif: 0, mati: 0, afkir: 0, dijual: 0 };

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Loader2, Save } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../../lib/api/supabase";
 
 export default function KandangForm({
   farm,

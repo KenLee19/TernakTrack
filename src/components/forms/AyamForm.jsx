@@ -1,14 +1,14 @@
 import React, { useState } from "react";
 import { Loader2, Save } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase } from "../../lib/api/supabase";
 import {
   AYAM_STATUS_KEYS,
   AYAM_STATUS_META,
   ayamErrorMessage,
   formatAgeWeeks,
   getKandangCapacity
-} from "../lib/ayam";
-import { todayIso } from "../lib/format";
+} from "../../lib/domain/ayam";
+import { todayIso } from "../../lib/utils/format";
 
 const BULK_CHUNK_SIZE = 500;
 const MAX_BULK = 5000;

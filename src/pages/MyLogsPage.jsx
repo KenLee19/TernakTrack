@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Activity, ClipboardList, Egg, Info, Lock, Pencil, RefreshCw, Wheat, X } from "lucide-react";
 import { useFarmData } from "../context/FarmDataContext";
-import { buildDateRange, computeFcr, computeHdp } from "../lib/metrics";
-import { formatDate, formatRp, todayIso } from "../lib/format";
-import { KG_PER_SAK } from "../lib/feed";
-import { computeFarmGradePrices, computeLogEggs } from "../lib/eggs";
-import Pagination from "../components/Pagination";
-import SummaryCard from "../components/SummaryCard";
-import DailyLogForm from "../components/DailyLogForm";
+import { buildDateRange, computeFcr, computeHdp } from "../lib/domain/metrics";
+import { formatDate, formatRp, todayIso } from "../lib/utils/format";
+import { KG_PER_SAK } from "../lib/domain/feed";
+import { computeFarmGradePrices, computeLogEggs } from "../lib/domain/eggs";
+import Pagination from "../components/ui/Pagination";
+import SummaryCard from "../components/ui/SummaryCard";
+import DailyLogForm from "../components/forms/DailyLogForm";
 
 const PAGE_SIZE = 10;
 

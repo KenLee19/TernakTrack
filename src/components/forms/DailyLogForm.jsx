@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { Egg, HeartPulse, Loader2, Send, Wheat } from "lucide-react";
-import { supabase } from "../lib/supabase";
-import { formatDate, formatRp, todayIso } from "../lib/format";
-import { KG_PER_SAK } from "../lib/feed";
-import { isPermissionError } from "../lib/errors";
+import { supabase } from "../../lib/api/supabase";
+import { formatDate, formatRp, todayIso } from "../../lib/utils/format";
+import { KG_PER_SAK } from "../../lib/domain/feed";
+import { isPermissionError } from "../../lib/utils/errors";
 import {
   EGG_GRADES,
   computeEggValues,
   computeFarmGradePrices,
   getLogGradeCounts,
   getLogGradePrices
-} from "../lib/eggs";
+} from "../../lib/domain/eggs";
 
 export default function DailyLogForm({
   farm,

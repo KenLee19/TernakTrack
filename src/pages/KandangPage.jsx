@@ -31,13 +31,13 @@ function ChickenIcon({ className }) {
   );
 }
 import { useFarmData } from "../context/FarmDataContext";
-import { supabase } from "../lib/supabase";
-import { getKandangCapacity } from "../lib/ayam";
-import { KG_PER_SAK, estimateFeedDaysLeft } from "../lib/feed";
-import SummaryCard from "../components/SummaryCard";
-import ConfirmDialog from "../components/ConfirmDialog";
-import KandangForm from "../components/KandangForm";
-import KurangiAyamModal from "../components/KurangiAyamModal";
+import { supabase } from "../lib/api/supabase";
+import { getKandangCapacity } from "../lib/domain/ayam";
+import { KG_PER_SAK, estimateFeedDaysLeft } from "../lib/domain/feed";
+import SummaryCard from "../components/ui/SummaryCard";
+import ConfirmDialog from "../components/modals/ConfirmDialog";
+import KandangForm from "../components/forms/KandangForm";
+import KurangiAyamModal from "../components/modals/KurangiAyamModal";
 
 export default function KandangPage() {
   const { farm, kandangs, refresh, refreshing, showToast } = useFarmData();

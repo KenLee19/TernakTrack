@@ -1,5 +1,5 @@
 import React from "react";
-import SuperAdminView from "../components/SuperAdminView";
+import SuperAdminView from "../components/dashboard/SuperAdminView";
 import { useFarmData } from "../context/FarmDataContext";
 
 export default function DashboardPage() {

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { CheckCircle, Loader2 } from "lucide-react";
-import { supabase } from "../lib/supabase";
-import { todayIso } from "../lib/format";
-import { isPermissionError } from "../lib/errors";
+import { supabase } from "../../lib/api/supabase";
+import { todayIso } from "../../lib/utils/format";
+import { isPermissionError } from "../../lib/utils/errors";
 
 export default function TransactionForm({
   farm,
