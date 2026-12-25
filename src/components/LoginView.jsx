@@ -47,7 +47,7 @@ export default function LoginView() {
 
             {/* Brand pill di atas gambar (mobile) */}
             <div className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/40 bg-white/20 backdrop-blur-sm">
-              <span className="w-6 h-6 rounded-md bg-primary-600 flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 flex items-center justify-center shrink-0">
                 <BrandMark className="w-5 h-5" />
               </span>
               <span className="text-xs font-bold text-white tracking-wide">TernakTrack</span>
@@ -71,7 +71,7 @@ export default function LoginView() {
 
             {/* Brand pill — desktop only */}
             <div className="hidden md:inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full border border-amber-200 bg-amber-50 mb-8 animate-fade-up delay-75">
-              <span className="w-6 h-6 rounded-md bg-primary-600 flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 flex items-center justify-center shrink-0">
                 <BrandMark className="w-5 h-5" />
               </span>
               <span className="text-xs font-bold text-amber-800 tracking-wide">TernakTrack</span>
