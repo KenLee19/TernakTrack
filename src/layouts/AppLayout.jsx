@@ -186,11 +186,11 @@ export default function AppLayout() {
       >
         <div className={`flex items-center border-b border-primary-500 shrink-0 ${sidebarCollapsed ? "justify-center px-2 py-4" : "gap-3 px-4 py-4"}`}>
           <div
-            className="w-10 h-10 flex items-center justify-center shrink-0"
+            className="w-11 h-11 flex items-center justify-center shrink-0 rounded-2xl border border-white/25 bg-white/10"
             aria-label={sidebarCollapsed ? "TernakTrack" : undefined}
             title={sidebarCollapsed ? "TernakTrack" : undefined}
           >
-            <BrandMark className="w-8 h-8" />
+            <BrandMark className="w-7 h-7" />
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
@@ -273,7 +273,7 @@ export default function AppLayout() {
             {/* Header drawer */}
             <div className="flex items-center justify-between px-4 py-4 border-b border-primary-500 shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 flex items-center justify-center shrink-0 rounded-2xl border border-white/25 bg-white/10">
                   <BrandMark className="w-7 h-7" />
                 </div>
                 <div>
