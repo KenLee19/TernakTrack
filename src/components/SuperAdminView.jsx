@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Egg, Wheat, Wallet, Calculator, AlertTriangle, Warehouse, Settings2 } from "lucide-react";
 import Chart from "chart.js/auto";
-import { formatRp, formatShortRp } from "../lib/format";
+import { formatRp, formatShortRp, formatDate } from "../lib/format";
 import { computeDashboard, buildChartSeries } from "../lib/metrics";
 import { computeFarmGradePrices } from "../lib/eggs";
 import EggPriceSettingsModal from "./EggPriceSettingsModal";
@@ -40,7 +40,7 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
         ? kandangs.reduce((acc, k) => acc + Number(k.current_population || 0), 0)
         : Number(kandangs.find((k) => k.id === filterKandang)?.current_population || 0)) || 1;
 
-    const { labels, prodKg, hdpArr, pendArr, pengArr } = buildChartSeries({
+    const { labels, prodKg, eggValueArr, hdpArr, pendArr, pengArr } = buildChartSeries({
       targetDates,
       filteredLogs,
       filteredTrx,
@@ -48,6 +48,10 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
       eggPrices,
       feedPrice
     });
+
+    const maxHdp = Math.max(0, ...hdpArr);
+    const hdpAxisMax = Math.max(100, Math.ceil((maxHdp * 1.1) / 10) * 10);
+    const pointRadius = labels.length > 14 ? 2.5 : 3.5;
 
     if (prodChartRef.current) prodChartRef.current.destroy();
     if (prodCanvasRef.current) {
@@ -62,6 +66,10 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
               borderColor: "#B47811",
               backgroundColor: "rgba(180, 120, 17, 0.12)",
               pointBackgroundColor: "#B47811",
+              pointRadius,
+              pointHoverRadius: 5,
+              pointHitRadius: 12,
+              borderWidth: 2.5,
               fill: true,
               tension: 0.3,
               yAxisID: "y"
@@ -72,8 +80,25 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
               borderColor: "#0F5C4A",
               backgroundColor: "rgba(15, 92, 74, 0.08)",
               pointBackgroundColor: "#0F5C4A",
+              pointRadius,
+              pointHoverRadius: 5,
+              pointHitRadius: 12,
+              borderWidth: 2.5,
               fill: true,
               tension: 0.3,
+              yAxisID: "y1"
+            },
+            {
+              label: "Target HDP 76%",
+              data: labels.map(() => 76),
+              borderColor: "#64748B",
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 0,
+              pointHitRadius: 0,
+              fill: false,
+              tension: 0,
               yAxisID: "y1"
             }
           ]
@@ -81,22 +106,54 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          layout: { padding: { top: 8 } },
           plugins: {
-            legend: { labels: { color: "#40382E" } }
+            legend: { labels: { color: "#40382E" } },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  return idx == null ? "" : formatDate(targetDates[idx]);
+                },
+                label: (ctx) => {
+                  const value = Number(ctx.parsed.y ?? 0);
+                  if (ctx.dataset.label === "Telur (kg)") {
+                    return `Produksi: ${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg`;
+                  }
+                  if (ctx.dataset.label === "HDP (%)") {
+                    return `HDP: ${value.toFixed(1)}%`;
+                  }
+                  return "Target minimal HDP: 76%";
+                },
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  return idx == null ? "" : `Nilai telur: ${formatRp(eggValueArr[idx] || 0)}`;
+                }
+              }
+            }
           },
           scales: {
-            x: { ticks: { color: "#554C3F" }, grid: { color: "#F1ECE2" } },
+            x: {
+              ticks: { color: "#554C3F", autoSkip: true, maxRotation: 0 },
+              grid: { color: "#F1ECE2" }
+            },
             y: {
               beginAtZero: true,
+              grace: "10%",
               ticks: { color: "#554C3F" },
               grid: { color: "#DDD4C6" }
             },
             y1: {
               position: "right",
               min: 0,
-              max: 100,
+              max: hdpAxisMax,
               grid: { drawOnChartArea: false },
-              ticks: { color: "#554C3F" }
+              ticks: {
+                color: "#554C3F",
+                maxTicksLimit: 6,
+                callback: (value) => `${value}%`
+              }
             }
           }
         }
@@ -115,6 +172,11 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
               data: pendArr,
               borderColor: "#18703A",
               backgroundColor: "rgba(24, 112, 58, 0.14)",
+              pointBackgroundColor: "#18703A",
+              pointRadius,
+              pointHoverRadius: 5,
+              pointHitRadius: 12,
+              borderWidth: 2.5,
               fill: true,
               tension: 0.3
             },
@@ -123,6 +185,11 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
               data: pengArr,
               borderColor: "#A92D23",
               backgroundColor: "rgba(169, 45, 35, 0.1)",
+              pointBackgroundColor: "#A92D23",
+              pointRadius,
+              pointHoverRadius: 5,
+              pointHitRadius: 12,
+              borderWidth: 2.5,
               fill: true,
               tension: 0.3
             }
@@ -131,13 +198,33 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          layout: { padding: { top: 8 } },
           plugins: {
-            legend: { labels: { color: "#40382E" } }
+            legend: { labels: { color: "#40382E" } },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  return idx == null ? "" : formatDate(targetDates[idx]);
+                },
+                label: (ctx) => `${ctx.dataset.label}: ${formatRp(ctx.parsed.y)}`,
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  if (idx == null) return "";
+                  return `Selisih: ${formatRp((pendArr[idx] || 0) - (pengArr[idx] || 0))}`;
+                }
+              }
+            }
           },
           scales: {
-            x: { ticks: { color: "#554C3F" }, grid: { color: "#F1ECE2" } },
+            x: {
+              ticks: { color: "#554C3F", autoSkip: true, maxRotation: 0 },
+              grid: { color: "#F1ECE2" }
+            },
             y: {
               beginAtZero: true,
+              grace: "10%",
               ticks: { color: "#554C3F", callback: (v) => formatShortRp(v) },
               grid: { color: "#DDD4C6" }
             }
@@ -267,16 +354,16 @@ export default function SuperAdminView({ farm, kandangs, logs, transactions, sho
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="space-y-6">
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h2 className="text-base font-bold text-slate-900 mb-3">Tren Produksi Telur &amp; HDP</h2>
-          <div className="relative h-72 w-full">
+          <div className="relative h-[24rem] w-full sm:h-[28rem]">
             <canvas ref={prodCanvasRef} />
           </div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <h2 className="text-base font-bold text-slate-900 mb-3">Pendapatan vs Pengeluaran Harian</h2>
-          <div className="relative h-72 w-full">
+          <div className="relative h-[24rem] w-full sm:h-[28rem]">
             <canvas ref={keuCanvasRef} />
           </div>
         </div>

@@ -146,6 +146,7 @@ export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, popul
   const popRef = population || 1;
   const prices = resolveDashboardPrices(eggPrices, eggPrice);
   const prodKg = [];
+  const eggValueArr = [];
   const hdpArr = [];
   const pendArr = [];
   const pengArr = [];
@@ -170,10 +171,11 @@ export function buildChartSeries({ targetDates, filteredLogs, filteredTrx, popul
     const tOut = dTrx.filter((t) => t.type === "PENGELUARAN").reduce((a, t) => a + Number(t.amount_rp || 0), 0);
 
     prodKg.push(Number(kg.toFixed(1)));
+    eggValueArr.push(Math.round(eggDay.value));
     hdpArr.push(Number(computeHdp(eggDay.goodPcs, popRef).toFixed(1)));
     pendArr.push(tIn > 0 ? tIn : eggDay.value);
     pengArr.push(Math.round(pakan * feedPrice + biaya + tOut));
   });
 
-  return { labels, prodKg, hdpArr, pendArr, pengArr };
+  return { labels, prodKg, eggValueArr, hdpArr, pendArr, pengArr };
 }
