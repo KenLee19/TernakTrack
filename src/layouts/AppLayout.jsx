@@ -205,19 +205,23 @@ export default function AppLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-primary-500 shrink-0 p-2 space-y-1">
+        <div className="border-t border-primary-500 shrink-0 p-2 space-y-2">
           {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setExportOpen(true)}
-              disabled={!farm?.id}
-              className={`w-full inline-flex items-center justify-center rounded-xl border border-white/30 bg-white/10 text-[15px] font-semibold text-white hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition ${sidebarCollapsed ? "px-0 py-2.5" : "gap-2 px-3 py-2.5"}`}
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              <span className={sidebarCollapsed ? "sr-only" : undefined}>Export Semua</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setExportOpen(true)}
+                disabled={!farm?.id}
+                title={sidebarCollapsed ? "Export Semua" : undefined}
+                className={`w-full inline-flex items-center rounded-xl border border-white/25 bg-white/10 text-[15px] font-semibold text-white hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition ${sidebarCollapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2.5"}`}
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span className={sidebarCollapsed ? "sr-only" : undefined}>Export Semua</span>
+              </button>
+              <div className="border-t border-white/10" />
+            </>
           )}
-          <div className={`flex items-center min-w-0 ${sidebarCollapsed ? "justify-center py-1.5" : "gap-2.5 px-2 py-1.5"}`}>
+          <div className={`flex items-center min-w-0 rounded-xl border border-white/10 bg-white/10 ${sidebarCollapsed ? "flex-col justify-center gap-1.5 py-2" : "gap-2.5 px-2.5 py-2"}`}>
             <div
               aria-hidden="true"
               title={sidebarCollapsed ? `${member.full_name} • ${farm?.name}` : undefined}
@@ -228,20 +232,21 @@ export default function AppLayout() {
             {sidebarCollapsed ? (
               <span className="sr-only">{member.full_name} • {farm?.name}</span>
             ) : (
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-white truncate">{member.full_name}</p>
                 <p className="text-xs text-primary-200 truncate">{farm.name}</p>
               </div>
             )}
+            <button
+              type="button"
+              onClick={signOut}
+              aria-label="Keluar"
+              title="Keluar"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-white/70 hover:text-white hover:bg-rose-500/25 transition shrink-0"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={signOut}
-            className={`w-full inline-flex items-center rounded-xl text-[15px] font-semibold text-white/80 hover:text-white hover:bg-white/10 transition ${sidebarCollapsed ? "justify-center px-0 py-2.5" : "gap-2.5 px-3 py-2.5"}`}
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span className={sidebarCollapsed ? "sr-only" : undefined}>Keluar</span>
-          </button>
         </div>
       </aside>
 
@@ -298,35 +303,39 @@ export default function AppLayout() {
             </nav>
 
             {/* Footer drawer */}
-            <div className="border-t border-primary-500 shrink-0 p-3 space-y-1.5">
+            <div className="border-t border-primary-500 shrink-0 p-3 space-y-2">
               {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => { setDrawerOpen(false); setExportOpen(true); }}
-                  disabled={!farm?.id}
-                  className="w-full inline-flex items-center gap-2.5 px-4 py-3 rounded-xl border border-white/30 bg-white/10 text-base font-semibold text-white hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                >
-                  <Download className="w-4 h-4 shrink-0" />
-                  <span>Export Semua</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setDrawerOpen(false); setExportOpen(true); }}
+                    disabled={!farm?.id}
+                    className="w-full inline-flex items-center gap-3 px-4 py-3 rounded-xl border border-white/25 bg-white/10 text-base font-semibold text-white hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  >
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>Export Semua</span>
+                  </button>
+                  <div className="border-t border-white/10" />
+                </>
               )}
-              <div className="flex items-center gap-3 px-2 py-1.5">
+              <div className="flex items-center gap-3 px-2.5 py-2 min-w-0 rounded-xl border border-white/10 bg-white/10">
                 <div className="w-9 h-9 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0 text-sm font-extrabold">
                   {initial}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-white truncate">{member.full_name}</p>
                   <p className="text-xs text-primary-200 truncate">{farm.name}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  aria-label="Keluar"
+                  title="Keluar"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white/70 hover:text-white hover:bg-rose-500/25 transition shrink-0"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={signOut}
-                className="w-full inline-flex items-center gap-2.5 px-4 py-3 rounded-xl text-base font-semibold text-white/80 hover:text-white hover:bg-white/10 transition"
-              >
-                <LogOut className="w-4 h-4 shrink-0" />
-                <span>Keluar</span>
-              </button>
             </div>
           </aside>
         </>
