@@ -163,15 +163,22 @@ Tanggal berlaku untuk data laporan, produksi, keuangan, pakan, dan riwayat. Data
 
 ## Deploy ke Cloudflare Workers
 
-Deploy dilakukan manual dari komputer lokal memakai Wrangler, sehingga file `.env` / `.env.production` tidak perlu ikut ke GitHub.
+Deploy otomatis dari repo GitHub melalui **Cloudflare Workers Builds**, dengan kredensial Supabase disimpan sebagai build variables di dashboard Cloudflare — bukan sebagai file `.env` di repo.
 
-1. Salin `.env.example` menjadi `.env` (atau `.env.production`) jika belum ada, lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` dari dashboard Supabase. File `.env` dan `.env.production` sudah masuk `.gitignore` sehingga tidak ikut ter-push ke GitHub. Isinya adalah URL dan publishable key yang memang publik di bundle browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo maupun di file env frontend.
-2. Autentikasi Wrangler sekali saja: `npx wrangler login`.
-3. Build lalu deploy: `npm run build` kemudian `npx wrangler deploy` (bisa digabung `npm run build && npx wrangler deploy`). `npm run build` membaca env lokal dan menanamkannya ke `dist/`; `wrangler deploy` hanya mengunggah isi `dist/` dan konfigurasi, bukan file env.
-4. File `wrangler.jsonc` mengatur static assets dari folder `dist` dengan `not_found_handling: "single-page-application"`, sehingga routing SPA React Router tetap berfungsi saat halaman di-refresh. Jangan memakai `_redirects` berisi `/* /index.html 200` karena ditolak Workers sebagai infinite loop.
-5. Script `postinstall` di `package.json` menjalankan `npm run build` otomatis setelah dependency ter-install, sebagai jaminan folder `dist` sudah ada sebelum `npx wrangler deploy` dijalankan.
+1. Hubungkan repo GitHub (`KenLee19/TernakTrack`) ke Worker `ternaktrack` di **Cloudflare Dashboard → Workers & Pages → ternaktrack → Settings → Build**. Atur:
+   - Branch produksi: `master`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+   - Root directory: kosongkan
+2. Masukkan environment variable Supabase di **Settings → Build → Build variables and secrets** (bukan **Settings → Variables and Secrets**):
+   - `VITE_SUPABASE_URL` = URL project Supabase
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = publishable key (`sb_publishable_...`)
 
-**Penting jika Worker masih terhubung ke repo GitHub:** putuskan koneksi Git / auto-deploy di dashboard Cloudflare (Settings → Build) agar push ke GitHub tidak memicu build ulang tanpa env dan menimpa hasil deploy manual. Alternatifnya, biarkan auto-deploy aktif tetapi isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di **Settings → Build → Build variables and secrets** (bukan Settings → Variables and Secrets yang hanya untuk runtime Worker).
+   Nama harus persis, tanpa tanda kutip atau spasi. Jika memakai preview builds, tambahkan juga di konfigurasi Preview. Menu **Settings → Variables and Secrets** adalah variabel runtime Worker dan tidak dibaca oleh Vite untuk static assets, jadi tidak perlu diisi (boleh dihapus jika sudah terlanjur).
+3. Setelah **Save**, jalankan **Retry deployment** atau push commit baru. Perubahan build variables baru berlaku untuk build berikutnya, bukan deployment yang sudah berjalan. Jika build dijalankan sebelum variabel diisi, situs akan menampilkan layar "Konfigurasi Supabase Belum Diisi" — isi variabelnya lalu retry deployment.
+4. File `.env` / `.env.production` di komputer lokal tetap dipakai untuk `npm run dev`/build lokal dan sudah masuk `.gitignore` sehingga tidak ikut ke GitHub. Salin dari `.env.example` jika belum ada. Isi env adalah URL dan publishable key yang memang tampil di bundle browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo, file env frontend, maupun build variables.
+5. File `wrangler.jsonc` mengatur static assets dari folder `dist` dengan `not_found_handling: "single-page-application"`, sehingga routing SPA React Router tetap berfungsi saat halaman di-refresh. Jangan memakai `_redirects` berisi `/* /index.html 200` karena ditolak Workers sebagai infinite loop.
+6. Script `postinstall` di `package.json` menjalankan `npm run build` otomatis setelah dependency ter-install, sebagai jaminan folder `dist` sudah ada sebelum `npx wrangler deploy` dijalankan. Untuk deploy manual dari lokal (opsional), pastikan `.env` atau `.env.production` lokal terisi lalu jalankan `npm run build && npx wrangler deploy`.
 
 Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
 
