@@ -163,10 +163,15 @@ Tanggal berlaku untuk data laporan, produksi, keuangan, pakan, dan riwayat. Data
 
 ## Deploy ke Cloudflare Workers
 
-1. Hubungkan repo GitHub ke project Cloudflare Workers (Workers Builds).
-2. Atur **Build command** ke `npm run build` dan biarkan **Deploy command** default `npx wrangler deploy`.
-3. Variabel build Supabase sudah tersedia di file `.env.production` di root repo (`VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY`). Vite memuat file ini otomatis saat `npm run build`. Isinya adalah publishable/anon key yang memang bersifat publik di browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo.
+Deploy dilakukan manual dari komputer lokal memakai Wrangler, sehingga file `.env` / `.env.production` tidak perlu ikut ke GitHub.
+
+1. Salin `.env.example` menjadi `.env` (atau `.env.production`) jika belum ada, lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` dari dashboard Supabase. File `.env` dan `.env.production` sudah masuk `.gitignore` sehingga tidak ikut ter-push ke GitHub. Isinya adalah URL dan publishable key yang memang publik di bundle browser dan diamankan oleh RLS; jangan pernah menaruh `service_role` atau key `sb_secret_...` di repo maupun di file env frontend.
+2. Autentikasi Wrangler sekali saja: `npx wrangler login`.
+3. Build lalu deploy: `npm run build` kemudian `npx wrangler deploy` (bisa digabung `npm run build && npx wrangler deploy`). `npm run build` membaca env lokal dan menanamkannya ke `dist/`; `wrangler deploy` hanya mengunggah isi `dist/` dan konfigurasi, bukan file env.
 4. File `wrangler.jsonc` mengatur static assets dari folder `dist` dengan `not_found_handling: "single-page-application"`, sehingga routing SPA React Router tetap berfungsi saat halaman di-refresh. Jangan memakai `_redirects` berisi `/* /index.html 200` karena ditolak Workers sebagai infinite loop.
-5. Script `postinstall` di `package.json` menjalankan `npm run build` otomatis setelah dependency ter-install, sebagai jaminan folder `dist` sudah ada sebelum `npx wrangler deploy` dijalankan di Workers Builds.
-6. Setelah push ke branch produksi, Cloudflare Workers Builds otomatis melakukan build dan deploy ulang. Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
+5. Script `postinstall` di `package.json` menjalankan `npm run build` otomatis setelah dependency ter-install, sebagai jaminan folder `dist` sudah ada sebelum `npx wrangler deploy` dijalankan.
+
+**Penting jika Worker masih terhubung ke repo GitHub:** putuskan koneksi Git / auto-deploy di dashboard Cloudflare (Settings → Build) agar push ke GitHub tidak memicu build ulang tanpa env dan menimpa hasil deploy manual. Alternatifnya, biarkan auto-deploy aktif tetapi isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` di **Settings → Build → Build variables and secrets** (bukan Settings → Variables and Secrets yang hanya untuk runtime Worker).
+
+Jangan lupa atur **Site URL** dan **Redirect URLs** di Supabase Authentication ke domain Cloudflare.
 
